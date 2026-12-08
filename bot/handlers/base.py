@@ -5,7 +5,7 @@ from aiogram.types import CallbackQuery, ReplyKeyboardRemove
 from random import randint, shuffle, random, sample
 
 from ..fsm import CreateUser
-from ..keyboard import delete_form_button, admin_panel_buttons, confirm_starting_game, confirm_finishing_game
+from ..keyboard import delete_form_button, admin_panel_buttons, confirm_starting_game, confirm_finishing_game, gift_choice
 from ..dispatcher import bot, admins
 from ..models import get_info_about_gives_gift_to, get_all_users, find_user, delete_user, save_users, users
 from ..filters.admin_filter import admin_only
@@ -15,13 +15,13 @@ router = Router()
 @router.message(Command("start"))
 async def start(message: types.Message, state: FSMContext):
     if not get_all_users(True)[0]["is_game_active"]:
-        text = "Рік добігає кінця — час дарувати подарунки колегам та ділитися святковим настроєм! 🎁"
+        text = "Знов привіт! 👋\n2026 рік добігає кінця тож, як би не хотілось, час витрачати свої запаси коштів та дарувати подарунки колегам! 🎁"
         await message.answer(text, reply_markup=ReplyKeyboardRemove())
         if find_user(message.from_user.id) is None:
             await message.answer(text="Напиши своє ім'я, <u>щоб було зрозуміло хто ти є</u> :)", parse_mode="HTML")
             await state.set_state(CreateUser.name)
         else:
-            await message.answer("Твоя анкета вже заповнена", reply_markup=delete_form_button)
+            await message.answer("Твоя анкета вже заповнена!", reply_markup=delete_form_button)
     else:
         gives_gift_to = get_info_about_gives_gift_to(message.from_user.id)
         if gives_gift_to["username"] is not None:
@@ -39,14 +39,16 @@ async def start(message: types.Message, state: FSMContext):
 @router.message(CreateUser.name)
 async def create_user_name(message: types.Message, state: FSMContext):
     await state.update_data(name=message.text.title())
-    await message.answer(text="Вибери з поданих варіантів, що б ти хотів отримати? 🎁")
+    await message.answer(text="Вибери з поданих варіантів, що б ти хотів отримати? 🎁\n\n<b>«Все для виживання»</b> — подарунки для будь-яких життєвих ситуацій.\n<b>«100% антистрес»</b> — усе для релаксу та гарного настрою.\n<b>«Санта без комплексів»</b> — подарунки з магазину 18+.\n<b>«Класичний Таємний Санта»</b> — подарунок на власний розсуд.\n<b>«Арсенал майстра»</b> — інструменти та корисні речі для нашої професії.\n<b>«Зроблено з душею»</b> — подарунок власноруч, handmade.",
+                        reply_markup=gift_choice,
+                        parse_mode="HTML")
     await state.set_state(CreateUser.suggestion)
 
 @router.message(CreateUser.suggestion)
 async def create_user_suggestion(message: types.Message, state: FSMContext):
     await message.answer(text="<b>Твоя анкета створена ✅</b>\n"
                               "Залишилось дочекатись поки інші заповнять їх теж\n\n"
-                              "<tg-spoiler>Якщо ти хочеш змінити ім'я або побажання, то напиши /start ще раз</tg-spoiler>", parse_mode="HTML")
+                              "<tg-spoiler>Якщо ти хочеш змінити ім'я або побажання, то напиши /start ще раз</tg-spoiler>", reply_markup=ReplyKeyboardRemove() , parse_mode="HTML")
     data = await state.get_data()
     save_users(get_all_users(True) + [
         {
@@ -150,13 +152,33 @@ async def confirm_starting_game_callback(callback: CallbackQuery):
                                 f"Його Telegram: *@{gifter['username']}*\n"
                                 f"Його побажання: *{gifter['suggestion']}*\n\n"
                                 f"Нехай подарунок буде приємною несподіванкою! 🎁")
+                        additional_text = ("*Пояснення до подарунків:*\n\n"
+                                           "*«Все для виживання»* — подарунки для будь-яких життєвих ситуацій.\n"
+                                           "*«100% антистрес»* — усе для релаксу та гарного настрою.\n"
+                                           "*«Санта без комплексів»* — подарунки з магазину 18+.\n"
+                                           "*«Класичний Таємний Санта»* — подарунок на власний розсуд.\n"
+                                           "*«Арсенал майстра»* — інструменти та корисні речі для нашої професії.\n"
+                                           "*«Зроблено з душею»* — подарунок власноруч, handmade.")
                         await bot.send_message(chat_id=user['user_id'], text=text, parse_mode="Markdown")
+                        await bot.send_message(chat_id=user['user_id'], text=additional_text, parse_mode="Markdown")
                     else:
                         text = (f"*🎅 Ти став Таємним Сантою!*\n\n"
                                 f"Твій підопічний: *{gifter["full_name"]}*\n"
                                 f"Його побажання: *{gifter['suggestion']}*\n\n"
                                 f"Нехай подарунок буде приємною несподіванкою! 🎁")
+                        additional_text = ("*Пояснення до подарунків:*\n\n"
+                                           "*«Все для виживання»* — подарунки для будь-яких життєвих ситуацій.\n"
+                                           "*«100% антистрес»* — усе для релаксу та гарного настрою.\n"
+                                           "*«Санта без комплексів»* — подарунки з магазину 18+.\n"
+                                           "*«Класичний Таємний Санта»* — подарунок на власний розсуд.\n"
+                                           "*«Арсенал майстра»* — інструменти та корисні речі для нашої професії.\n"
+                                           "*«Зроблено з душею»* — подарунок власноруч, handmade.")
                         await bot.send_message(chat_id=user['user_id'], text=text, parse_mode="Markdown")
+                        await bot.send_message(
+                            chat_id=user['user_id'],
+                            text=additional_text,
+                            parse_mode="Markdown"
+                        )
                 except Exception as error:
                     await bot.send_message(chat_id=admins[0], text=f"{error}\n{user['user_id']}")
                 break
