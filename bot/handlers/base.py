@@ -39,7 +39,7 @@ async def start(message: types.Message, state: FSMContext):
 @router.message(CreateUser.name)
 async def create_user_name(message: types.Message, state: FSMContext):
     await state.update_data(name=message.text.title())
-    await message.answer(text="Напиши своє побажання, який подарунок ти хотів би отримати? 🎁")
+    await message.answer(text="Вибери з поданих варіантів, що б ти хотів отримати? 🎁")
     await state.set_state(CreateUser.suggestion)
 
 @router.message(CreateUser.suggestion)
